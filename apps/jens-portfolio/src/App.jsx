@@ -1,7 +1,7 @@
 import About from './pages/About.jsx';
 import { Routes, Route } from 'react-router-dom';
 import { Books, Contact, Content, ContentDetail, LandingPage, Impressum, NotFound, Offerings } from '@monorepo/shared/pages';
-import { CookieBanner } from '@monorepo/shared/components';
+import { SkipLink } from '@monorepo/shared/components';
 import { FaLinkedin, FaMagnifyingGlass, FaMicrophone, FaUserGroup } from 'react-icons/fa6'
 
 import backgroundImage from './assets/background.webp'
@@ -98,6 +98,7 @@ function App() {
     ];
     return (
         <>
+            <SkipLink />
             <Routes>
                 <Route path="/" element={
                     <>
@@ -113,27 +114,28 @@ function App() {
                             fotoCredit="Karin Tiller"
                             socialLinks={socialLinks}
                         />
-                        <div className="mt-40"></div>
-                        <About />
-                        <div className="mt-40"></div>
-                        <Offerings offerings={offerings} name="Jens Lönneker" />
-                        <div className="mt-40"></div>
-                        <Content contentType="blog" />
-                        <div className="mt-40"></div>
-                        <Books books={books} />
-                        <div className="mt-40"></div>
-                        <Content contentType="media_appearance" />
-                        <div className="mt-40"></div>
-                        <Content contentType="publication" />
-                        <div className="mt-40"></div>
-                        <Contact email="loenneker@rheingold-salon.de" socialLinks={socialLinks} />
+                        <main id="main" tabIndex={-1}>
+                            <div className="mt-40"></div>
+                            <About />
+                            <div className="mt-40"></div>
+                            <Offerings offerings={offerings} name="Jens Lönneker" />
+                            <div className="mt-40"></div>
+                            <Content contentType="blog" />
+                            <div className="mt-40"></div>
+                            <Books books={books} name="Jens Lönneker" />
+                            <div className="mt-40"></div>
+                            <Content contentType="media_appearance" />
+                            <div className="mt-40"></div>
+                            <Content contentType="publication" />
+                            <div className="mt-40"></div>
+                            <Contact email="loenneker@rheingold-salon.de" socialLinks={socialLinks} />
+                        </main>
                     </>
                 } />
                 <Route path="/content/:id" element={<ContentDetail logoUrl={logoImageSmall} />} />
                 <Route path="/impressum" element={<Impressum name="Jens Lönneker" email="loenneker@rheingold-salon.de" logoUrl={logoImageSmall} />} />
                 <Route path="*" element={<NotFound logoUrl={logoImageSmall} />} />
             </Routes>
-            <CookieBanner />
         </>
     );
 }

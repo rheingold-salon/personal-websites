@@ -15,7 +15,7 @@ export const inesEntries = [
     entry({ id: 3, title: 'Blog gleicher Tag, kleinere id', date: '2024-02-01' }),
     entry({ id: 7, title: 'Blog gleicher Tag, größere id', date: '2024-02-01' }),
     entry({ id: 4, title: 'Publikation', content_type: 'publication', date: '2025-01-01' }),
-    entry({ id: 5, title: 'Medienauftritt', content_type: 'media_appearance', video_url: 'https://youtu.be/xyz' }),
+    entry({ id: 5, title: 'Medienauftritt', content_type: 'media_appearance', video_url: 'https://youtu.be/xyz123' }),
 ];
 
 export const jensEntry = entry({ id: 6, site: 'jens', title: 'Jens Beitrag' });

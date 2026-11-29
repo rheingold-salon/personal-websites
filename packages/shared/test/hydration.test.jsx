@@ -3,29 +3,26 @@ import { act } from 'react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { CookieBanner, CookieConsentProvider, EntriesProvider } from '@monorepo/shared/components';
+import { EntriesProvider } from '@monorepo/shared/components';
 import { Content, ContentDetail, LandingPage, NotFound } from '@monorepo/shared/pages';
 import { inesEntries } from './entries.js';
 
 const Site = ({ url }) => (
-    <CookieConsentProvider>
-        <EntriesProvider entries={inesEntries}>
-            <MemoryRouter initialEntries={[url]}>
-                <Routes>
-                    <Route path="/" element={
-                        <>
-                            <LandingPage words={['Eins']} socialLinks={[]} />
-                            <Content contentType="blog" />
-                            <Content contentType="media_appearance" />
-                        </>
-                    } />
-                    <Route path="/content/:id" element={<ContentDetail />} />
-                    <Route path="*" element={<NotFound />} />
-                </Routes>
-            </MemoryRouter>
-            <CookieBanner />
-        </EntriesProvider>
-    </CookieConsentProvider>
+    <EntriesProvider entries={inesEntries}>
+        <MemoryRouter initialEntries={[url]}>
+            <Routes>
+                <Route path="/" element={
+                    <>
+                        <LandingPage words={['Eins']} socialLinks={[]} altName="Ines Imdahl" />
+                        <Content contentType="blog" />
+                        <Content contentType="media_appearance" />
+                    </>
+                } />
+                <Route path="/content/:id" element={<ContentDetail />} />
+                <Route path="*" element={<NotFound />} />
+            </Routes>
+        </MemoryRouter>
+    </EntriesProvider>
 );
 
 beforeAll(() => {

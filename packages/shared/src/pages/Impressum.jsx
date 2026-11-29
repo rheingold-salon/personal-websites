@@ -2,28 +2,25 @@ import { DynamicNavigation } from '@monorepo/shared/components';
 
 function Impressum({ name, email, logoUrl }) {
     return (
-        <div>
+        <>
             <DynamicNavigation isHomePage={false} logoUrl={logoUrl} />
-            <div className="px-4 py-4">
-                <button
-                    onClick={() => window.location.assign("/")}
-                    className="mb-4 px-4 py-2"
-                >
-                    ← Zurück
-                </button>
-                <h3 className="text-2xl font-bold">Impressum</h3>
+            <main id="main" tabIndex={-1} className="max-w-4xl mx-auto px-4 pt-24 pb-16">
+                <a href="/" className="inline-block mb-4 text-gray-600 hover:text-gray-900">
+                    ← Zur Startseite
+                </a>
+                <h1 className="text-2xl font-bold">Impressum</h1>
                 <p >Angaben gemäß § 5 DDG</p>
                 <p>{name}</p>
                 <p className="font-bold mt-4">Vertreten durch</p>
                 <p>{name}</p>
                 <p className="font-bold mt-4">Kontakt:</p>
-                <p>Telefon: 0221-86006-0</p>
-                <p>E-Mail: {email}</p>
+                <p>Telefon: <a href="tel:+49221860060" className="underline">0221-86006-0</a></p>
+                <p>E-Mail: <a href={`mailto:${email}`} className="underline">{email}</a></p>
                 <p className="font-bold mt-4">Verantwortlich für den Inhalt nach § 55 Abs. 2 RStV:</p>
                 <p>{name}</p>
                 <p>Hohe Straße 160-168</p>
                 <p>50667 Köln</p>
-                <h4 className="text-lg font-bold mt-4">Haftungsausschluss:</h4>
+                <h2 className="text-lg font-bold mt-4">Haftungsausschluss:</h2>
                 <p className="font-bold mt-2">Haftung für Inhalte</p>
                 <p>
                     Die Inhalte unserer Seiten wurden mit größter Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und Aktualität der Inhalte können wir jedoch keine Gewähr übernehmen.
@@ -63,8 +60,8 @@ function Impressum({ name, email, logoUrl }) {
                     Der Nutzung von im Rahmen der Impressumspflicht veröffentlichten Kontaktdaten durch Dritte zur Übersendung von nicht ausdrücklich angeforderter Werbung und Informationsmaterialien wird hiermit ausdrücklich widersprochen.
                     Die Betreiber der Seiten behalten sich ausdrücklich rechtliche Schritte im Falle der unverlangten Zusendung von Werbeinformationen, etwa durch Spam-Mails, vor.
                 </p>
-            </div>
-        </div>
+            </main>
+        </>
     );
 }
 

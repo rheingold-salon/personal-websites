@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const TearEffect = ({ imageUrl, imageUrlSmall, children }) => {
     const [scrollProgress, setScrollProgress] = useState(0);
@@ -27,7 +27,7 @@ const TearEffect = ({ imageUrl, imageUrlSmall, children }) => {
                     <img
                         src={imageUrlSmall}
                         srcSet={`${imageUrlSmall} 1x, ${imageUrl} 2x`}
-                        alt="Background"
+                        alt=""
                         className="w-full h-full object-cover brightness-90"
                     />
                 </div>

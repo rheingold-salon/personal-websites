@@ -30,7 +30,7 @@ jobs:
           for site in ines jens; do
             case "$site" in
               ines) origin=https://www.inesimdahl.de; id=1 ;;
-              jens) origin=https://www.lönneker.de; id=6 ;;
+              jens) origin=https://www.jensloenneker.com; id=6 ;;
             esac
             build="$RUNNER_TEMP/$site-build"
             out="$RUNNER_TEMP/$site-site"

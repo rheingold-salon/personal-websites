@@ -13,7 +13,8 @@
     "exports": {
         "./components": "./src/components/index.js",
         "./pages": "./src/pages/index.js",
-        "./utils": "./src/utils/index.js"
+        "./utils": "./src/utils/index.js",
+        "./base.css": "./src/base.css"
     },
     "devDependencies": {
         "@testing-library/dom": "10.4.2",

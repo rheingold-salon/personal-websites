@@ -31,14 +31,14 @@ function About() {
                         className="w-full h-auto rounded-lg shadow-xl hover:shadow-2xl transition-shadow duration-300"
                         loading="lazy"
                     />
-                    <p className='text-xs text-gray-400'>Foto: Karin Tiller</p>
+                    <p className='text-xs text-gray-600'>Foto: Karin Tiller</p>
                 </div>
 
                 {/* Main text content with improved typography and spacing */}
                 <div className="space-y-6 pl-4 md:col-span-2 md:pr-16 order-2">
-                    <h3 className="text-2xl font-bold text-gray-800 border-b-2 border-gray-200 pb-2 inline-block">
+                    <h2 className="text-2xl font-bold text-gray-800 border-b-2 border-gray-200 pb-2 inline-block">
                         Über mich
-                    </h3>
+                    </h2>
                     <div className="text-gray-600 space-y-4 leading-relaxed">
                         <p>
                             Guten Tag lieber Besucher, mein Name ist Jens Lönneker. Ich bin Tiefenpsychologe und mit Leib und Seele ein Forscher.
@@ -69,14 +69,14 @@ function About() {
                         className="w-full h-auto rounded-lg shadow-xl hover:shadow-2xl transition-shadow duration-300"
                         loading='lazy'
                     />
-                    <p className='text-xs text-gray-400'>Foto: Karin Tiller</p>
+                    <p className='text-xs text-gray-600'>Foto: Karin Tiller</p>
                 </div>
 
                 {/* Timeline section with enhanced styling */}
                 <div className="space-y-6 pl-4 md:col-span-2 md:pl-16 order-4 md:order-3">
-                    <h3 className="text-2xl font-semibold text-gray-800 border-b-2 border-gray-200 pb-2 inline-block">
+                    <h2 className="text-2xl font-semibold text-gray-800 border-b-2 border-gray-200 pb-2 inline-block">
                         Einige besondere Highlights in meinem Leben:
-                    </h3>
+                    </h2>
                     <Timeline content={timeline_content} />
                 </div>
 
@@ -89,9 +89,9 @@ function About() {
                     />
                 </div>
                 <div className="space-y-6 pl-4 md:col-span-2 md:pr-16 order-6">
-                    <h3 className="text-2xl font-bold text-gray-800 border-b-2 border-gray-200 pb-2 inline-block">
+                    <h2 className="text-2xl font-bold text-gray-800 border-b-2 border-gray-200 pb-2 inline-block">
                         Gesellschaft zur Erfoschung des Markenwesens
-                    </h3>
+                    </h2>
                     <div className="text-gray-600 space-y-4 leading-relaxed">
                         <p>Seit 2019 bin ich ehrenamtlicher Präsident der Gesellschaft zur Erforschung des Markenwesens (G·E·M) e.V. Die G·E·M ist eine exklusive Gemeinschaft engagierter Markenverantwortlicher, Markenforscher, Markenberater und Markengestalter. Sie ist die Plattform für Markenforschung und Transfer im Netzwerk des Markenverbands. Die G·E·M unterstützt ihre Mitglieder durch grundlegende und zukunftsweisende Forschungserkenntnisse und inspiriert durch erfolgreiche Praxisbeispiele.</p>
                         <div className="flex flex-col sm:flex-row gap-4 mt-8">

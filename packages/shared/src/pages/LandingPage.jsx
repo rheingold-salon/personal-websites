@@ -1,4 +1,4 @@
-import { BackgroundImage, Header, DynamicNavigation, Footer, TearEffect } from '@monorepo/shared/components';
+import { BackgroundImage, Header, DynamicNavigation, Footer } from '@monorepo/shared/components';
 
 function LandingPage({ backgroundImage, backgroundImageSmall, logoImage, logoImageSmall, words, gradientFrom, gradientTo, altName, fotoCredit, socialLinks }) {
     return (
@@ -8,12 +8,11 @@ function LandingPage({ backgroundImage, backgroundImageSmall, logoImage, logoIma
                 imageUrlSmall={backgroundImageSmall}
                 gradientFrom={gradientFrom}
                 gradientTo={gradientTo}
-                altName={altName}
                 fotoCredit={fotoCredit}
             />
 
             <div className="w-128 flex flex-col">
-                <Header logoImage={logoImage} logoImageSmall={logoImageSmall} words={words} />
+                <Header logoImage={logoImage} logoImageSmall={logoImageSmall} words={words} name={altName} />
 
                 <div className="flex-1">
                     <DynamicNavigation logoUrl={logoImageSmall} />
