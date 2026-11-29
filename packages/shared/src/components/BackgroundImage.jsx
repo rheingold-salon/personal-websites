@@ -13,9 +13,9 @@ function BackgroundImage({ imageUrl, imageUrlSmall, gradientFrom, gradientTo, fo
                 className={`fixed inset-0 z-[-2] bg-gradient-to-r from-${gradientFrom}/10 to-${gradientTo}/10 mix-blend-overlay`}
                 aria-hidden="true"
             />
-            <p className="absolute bottom-0 left-0 py-2 px-10 text-gray-800 text-xs z-10">
+            <aside aria-label="Bildnachweis" className="absolute bottom-2 left-8 px-2 py-0.5 rounded bg-black/60 text-white text-xs z-10">
                 Foto: {fotoCredit}
-            </p>
+            </aside>
         </>
     );
 }
