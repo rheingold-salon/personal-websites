@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -22,6 +22,15 @@ const viteBin = () => {
     const require = createRequire(join(appDir, 'package.json'));
     const pkg = require.resolve('vite/package.json');
     return join(dirname(pkg), JSON.parse(readFileSync(pkg, 'utf8')).bin.vite);
+};
+
+const setModes = (dir, dirMode, fileMode) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) setModes(path, dirMode, fileMode);
+        else chmodSync(path, fileMode);
+    }
+    chmodSync(dir, dirMode);
 };
 
 let tmp;
@@ -51,12 +60,15 @@ beforeAll(() => {
         const result = run(process.execPath, [viteBin(), ...args], { cwd: appDir });
         if (result.status !== 0) throw new Error(result.stderr || result.stdout);
     }
+    setModes(join(tmp, 'dist'), 0o555, 0o444);
     const result = render(renderArgs(fixture, out));
     if (result.status !== 0) throw new Error(result.stderr);
 }, 120_000);
 
 afterAll(() => {
-    if (tmp) rmSync(tmp, { recursive: true, force: true });
+    if (!tmp) return;
+    if (existsSync(join(tmp, 'dist'))) setModes(join(tmp, 'dist'), 0o755, 0o644);
+    rmSync(tmp, { recursive: true, force: true });
 });
 
 describe('render.mjs', () => {
@@ -77,6 +89,12 @@ describe('render.mjs', () => {
         }
         const script = read('index.html').match(/src="(\/assets\/[^"]+\.js)"/)[1];
         expect(existsSync(join(out, script))).toBe(true);
+    });
+
+    it('renders from a read-only client build and leaves the output writable', () => {
+        expect(statSync(join(tmp, 'dist/index.html')).mode & 0o222).toBe(0);
+        expect(statSync(join(out, 'index.html')).mode & 0o777).toBe(0o644);
+        expect(statSync(join(out, 'assets')).mode & 0o777).toBe(0o755);
     });
 
     it('writes no page for an entry of the other site', () => {

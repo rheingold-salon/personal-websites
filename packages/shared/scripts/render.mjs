@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -201,9 +201,19 @@ async function build(options) {
     return files;
 }
 
+function makeWritable(dir) {
+    chmodSync(dir, 0o755);
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) makeWritable(path);
+        else chmodSync(path, 0o644);
+    }
+}
+
 function write(options, files) {
     mkdirSync(options.out, { recursive: true });
     cpSync(options.client, options.out, { recursive: true });
+    makeWritable(options.out);
     for (const [file, content] of files) {
         const target = join(options.out, file);
         mkdirSync(dirname(target), { recursive: true });
