@@ -1,20 +1,17 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@monorepo/shared/utils';
 import { FaSearch, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
-import { useNavigate } from 'react-router-dom';
-import { Embed } from '@monorepo/shared/components';
+import { Embed, useEntries } from '@monorepo/shared/components';
+import { entriesOfType, formatDate } from '@monorepo/shared/utils';
 
 function Content({ contentType }) {
-    const [blogs, setBlogs] = useState([]);
+    const blogs = entriesOfType(useEntries(), contentType);
     const [searchQuery, setSearchQuery] = useState('');
-    const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const [isChangingPage, setIsChangingPage] = useState(false);
-    const [windowWidth, setWindowWidth] = useState(window.innerWidth);
-    const navigate = useNavigate();
+    const [windowWidth, setWindowWidth] = useState(null);
 
     const getPostsPerPage = () => {
-        if (windowWidth < 768) return 1; // Mobile
+        if (windowWidth !== null && windowWidth < 768) return 1; // Mobile
         return 3;
     };
 
@@ -25,35 +22,14 @@ function Content({ contentType }) {
             setWindowWidth(window.innerWidth);
         };
 
+        handleResize();
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
     useEffect(() => {
-        fetchBlogs();
-    }, []);
-
-    useEffect(() => {
         setCurrentPage(1);
     }, [searchQuery]);
-
-    const fetchBlogs = async () => {
-        try {
-            const { data, error } = await supabase
-                .from('content')
-                .select('*')
-                .eq('contentType', contentType)
-                .eq('user_id', import.meta.env.VITE_SUPABASE_USER_ID)
-                .order('date', { ascending: false });
-
-            if (error) throw error;
-            setBlogs(data || []);
-        } catch (error) {
-            console.error('Error fetching content:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const filteredBlogs = blogs.filter(blog =>
         blog.title.toLowerCase().includes(searchQuery.toLowerCase())
@@ -78,7 +54,7 @@ function Content({ contentType }) {
         if (blog.external_link) {
             window.open(blog.external_link, "_blank");
         } else {
-            navigate(`/content/${blog.id}`);
+            window.location.assign(`/content/${blog.id}`);
         }
     };
 
@@ -116,11 +92,6 @@ function Content({ contentType }) {
         }
         return pages;
     };
-
-
-    if (loading) {
-        return <div className="text-center py-16">Lädt...</div>;
-    }
 
     return (
         <section id={contentType}>
@@ -169,7 +140,7 @@ function Content({ contentType }) {
                                             {blog.text}
                                         </p>
                                         <div className="text-sm text-gray-500">
-                                            {new Date(blog.date).toLocaleDateString()}
+                                            {formatDate(blog.date)}
                                         </div>
                                     </div>
                                 </div>

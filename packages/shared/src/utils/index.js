@@ -1,2 +1,2 @@
 export * from './scrollToSection.js';
-export * from './supaBaseClient.js';
+export * from './entries.js';

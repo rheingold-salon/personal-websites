@@ -1,6 +1,6 @@
 import About from './pages/About.jsx';
-import { Routes, Route, Navigate } from 'react-router-dom';
-import { Books, Contact, Content, ContentDetail, LandingPage, Impressum, Offerings } from '@monorepo/shared/pages';
+import { Routes, Route } from 'react-router-dom';
+import { Books, Contact, Content, ContentDetail, LandingPage, Impressum, NotFound, Offerings } from '@monorepo/shared/pages';
 import { CookieBanner } from '@monorepo/shared/components';
 import { FaLinkedin, FaMagnifyingGlass, FaMicrophone, FaUserGroup } from 'react-icons/fa6'
 
@@ -131,7 +131,7 @@ function App() {
                 } />
                 <Route path="/content/:id" element={<ContentDetail logoUrl={logoImageSmall} />} />
                 <Route path="/impressum" element={<Impressum name="Jens Lönneker" email="loenneker@rheingold-salon.de" logoUrl={logoImageSmall} />} />
-                <Route path="*" element={<Navigate to="/" />} />
+                <Route path="*" element={<NotFound logoUrl={logoImageSmall} />} />
             </Routes>
             <CookieBanner />
         </>

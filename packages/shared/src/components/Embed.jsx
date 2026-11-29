@@ -1,4 +1,5 @@
 import { FaPlay } from 'react-icons/fa'
+import { entryImageUrl } from '../utils/entries.js'
 
 export default function Embed({ content }) {
 
@@ -16,25 +17,31 @@ export default function Embed({ content }) {
         return url; // Return original URL if no matching provider
     }
 
+    const imageUrl = entryImageUrl(content);
+    const videoUrl = content.video_url;
+    const isVideo = content.content_type === 'media_appearance' && videoUrl;
+
+    if (!isVideo && !imageUrl) return null;
+
     return (
         <div className="relative pt-[56.25%] w-full rounded-t-lg overflow-hidden">
-            {content.contentType !== 'media_appearance' ? (
+            {!isVideo ? (
                 <img
-                    src={content.imageUrl}
+                    src={imageUrl}
                     alt={`Inhalt mit Titel ${content.title} von Ines Imdahl`}
                     className="absolute inset-0 w-full h-full object-contain bg-gray-100"
                     loading="lazy"
                 />
-            ) : content.imageUrl ? (
+            ) : imageUrl ? (
                 <a
-                    href={content.videoUrl}
+                    href={videoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="absolute inset-0"
                     onClick={(e) => e.stopPropagation()}
                 >
                     <img
-                        src={content.imageUrl}
+                        src={imageUrl}
                         alt={`Video thumbnail for ${content.title}`}
                         className="absolute inset-0 w-full h-full object-cover"
                         loading="lazy"
@@ -46,7 +53,7 @@ export default function Embed({ content }) {
             ) :
                 (
                     <iframe
-                        src={getEmbedUrl(content.videoUrl)}
+                        src={getEmbedUrl(videoUrl)}
                         title={content.title}
                         className="absolute inset-0 w-full h-full"
                         allowFullScreen
