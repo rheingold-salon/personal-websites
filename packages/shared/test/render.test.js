@@ -1,0 +1,152 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const renderScript = join(here, '../scripts/render.mjs');
+const fixture = join(here, 'fixtures/entries.json');
+const appDir = join(here, '../../../apps/ines-portfolio');
+const origin = 'https://www.inesimdahl.de';
+
+const run = (command, args, options = {}) => {
+    const result = spawnSync(command, args, { encoding: 'utf8', ...options });
+    if (result.error) throw result.error;
+    return result;
+};
+
+const viteBin = () => {
+    const require = createRequire(join(appDir, 'package.json'));
+    const pkg = require.resolve('vite/package.json');
+    return join(dirname(pkg), JSON.parse(readFileSync(pkg, 'utf8')).bin.vite);
+};
+
+let tmp;
+let out;
+const read = (file) => readFileSync(join(out, file), 'utf8');
+
+const render = (args) => run(process.execPath, [renderScript, ...args]);
+const renderArgs = (entries, target) => [
+    '--client', join(tmp, 'dist'),
+    '--server', join(tmp, 'dist-server/entry-server.js'),
+    '--entries', entries,
+    '--site', 'ines',
+    '--origin', origin,
+    '--out', target,
+];
+
+const embeddedEntries = (html) =>
+    JSON.parse(html.match(/<script id="entries" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+
+beforeAll(() => {
+    tmp = mkdtempSync(join(tmpdir(), 'render-test-'));
+    out = join(tmp, 'out');
+    for (const args of [
+        ['build', '--outDir', join(tmp, 'dist'), '--logLevel', 'error'],
+        ['build', '--ssr', 'src/entry-server.jsx', '--outDir', join(tmp, 'dist-server'), '--logLevel', 'error'],
+    ]) {
+        const result = run(process.execPath, [viteBin(), ...args], { cwd: appDir });
+        if (result.status !== 0) throw new Error(result.stderr || result.stdout);
+    }
+    const result = render(renderArgs(fixture, out));
+    if (result.status !== 0) throw new Error(result.stderr);
+}, 120_000);
+
+afterAll(() => {
+    if (tmp) rmSync(tmp, { recursive: true, force: true });
+});
+
+describe('render.mjs', () => {
+    it('writes every page of the site next to the client assets', () => {
+        for (const file of [
+            'index.html',
+            'impressum/index.html',
+            'content/1/index.html',
+            'content/2/index.html',
+            'content/3/index.html',
+            'content/4/index.html',
+            'content/5/index.html',
+            '404.html',
+            'sitemap.xml',
+            'robots.txt',
+        ]) {
+            expect(existsSync(join(out, file)), file).toBe(true);
+        }
+        const script = read('index.html').match(/src="(\/assets\/[^"]+\.js)"/)[1];
+        expect(existsSync(join(out, script))).toBe(true);
+    });
+
+    it('writes no page for an entry of the other site', () => {
+        expect(existsSync(join(out, 'content/6'))).toBe(false);
+        expect(read('sitemap.xml')).not.toContain('/content/6');
+        expect(embeddedEntries(read('index.html')).map((entry) => entry.id)).not.toContain(6);
+    });
+
+    it('sets a canonical link per page', () => {
+        const canonical = (file) => read(file).match(/<link rel="canonical" href="([^"]+)"/g);
+        expect(canonical('index.html')).toEqual([`<link rel="canonical" href="${origin}/"`]);
+        expect(canonical('impressum/index.html')).toEqual([`<link rel="canonical" href="${origin}/impressum"`]);
+        expect(canonical('content/1/index.html')).toEqual([`<link rel="canonical" href="${origin}/content/1"`]);
+        expect(canonical('404.html')).toBeNull();
+    });
+
+    it('pre-renders the pages with per-page titles', () => {
+        const detail = read('content/1/index.html');
+        expect(detail).toContain('<title>Älterer Blogbeitrag | Ines Imdahl</title>');
+        expect(detail).toContain('<meta name="description" content="Erster Absatz. Zweiter Absatz." />');
+        expect(detail).toMatch(/<h1 class="[^"]*">Älterer Blogbeitrag<\/h1>/);
+        expect(read('index.html')).toContain('Neuerer Blogbeitrag');
+    });
+
+    it('renders the 404 page', () => {
+        const page = read('404.html');
+        expect(page).toContain('Seite nicht gefunden');
+        expect(embeddedEntries(page)).toEqual([]);
+    });
+
+    it('embeds truncated entries on the home page and the full entry on its page', () => {
+        const home = embeddedEntries(read('index.html'));
+        expect(home.map((entry) => entry.id).sort()).toEqual([1, 2, 3, 4, 5]);
+        expect(home.find((entry) => entry.id === 2).text).toHaveLength(400);
+        const detail = embeddedEntries(read('content/2/index.html'));
+        expect(detail).toHaveLength(1);
+        expect(detail[0].text).toMatch(/ENDE-DES-TEXTES$/);
+    });
+
+    it('escapes a title containing </script>', () => {
+        const page = read('content/3/index.html');
+        const script = page.match(/<script id="entries" type="application\/json">([\s\S]*?)<\/script>/)[1];
+        expect(script).not.toContain('<');
+        expect(embeddedEntries(page)[0].title).toBe('Titel mit </script><script>alert(1)</script>');
+        expect(page).toContain('<title>Titel mit &lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; | Ines Imdahl</title>');
+        expect(page.match(/<script/g)).toHaveLength(2);
+    });
+
+    it('lists the indexable pages in the sitemap with absolute URLs', () => {
+        const urls = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+        expect(urls).toEqual([
+            `${origin}/`,
+            `${origin}/impressum`,
+            ...[1, 2, 3, 4, 5].map((id) => `${origin}/content/${id}`),
+        ]);
+        expect(read('robots.txt')).toBe(`User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
+    });
+
+    it.each([
+        ['not a JSON array', { not: 'an array' }],
+        ['an invalid entry', [{ id: 1, site: 'ines', content_type: 'podcast', title: 'x', text: '', date: '2024-01-01', image_path: '', video_url: '', external_link: '' }]],
+        ['a bad date', [{ id: 1, site: 'ines', content_type: 'blog', title: 'x', text: '', date: '2024-13-01', image_path: '', video_url: '', external_link: '' }]],
+        ['zero entries for the site', [{ id: 1, site: 'jens', content_type: 'blog', title: 'x', text: '', date: '2024-01-01', image_path: '', video_url: '', external_link: '' }]],
+    ])('fails without output for %s', (name, data) => {
+        const entries = join(tmp, `${name.replaceAll(' ', '-')}.json`);
+        const target = join(tmp, `out-${name.replaceAll(' ', '-')}`);
+        writeFileSync(entries, JSON.stringify(data));
+        const result = render(renderArgs(entries, target));
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toMatch(/^render: /);
+        expect(existsSync(target)).toBe(false);
+    });
+});

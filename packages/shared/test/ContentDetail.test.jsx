@@ -1,75 +1,52 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { createFakeClient, rows } from './fakeClient.js';
-
-const db = vi.hoisted(() => ({ current: null }));
-
-vi.mock('@monorepo/shared/utils', () => ({
-    get supabase() {
-        return db.current.client;
-    },
-}));
-vi.mock('@monorepo/shared/components', () => ({
-    Embed: ({ content }) => <div data-testid="embed">{content.imageUrl}</div>,
-    DynamicNavigation: () => <nav />,
-}));
-
+import { EntriesProvider, HttpStatusProvider } from '@monorepo/shared/components';
 import ContentDetail from '../src/pages/ContentDetail.jsx';
+import { inesEntries, jensEntry } from './entries.js';
 
-const renderAt = (path, props = {}) =>
+const renderAt = (path, entries = inesEntries) => {
+    const response = { status: 200 };
     render(
-        <MemoryRouter initialEntries={[path]}>
-            <Routes>
-                <Route path="/content/:id" element={<ContentDetail {...props} />} />
-                <Route path="/" element={<div>Startseite</div>} />
-            </Routes>
-        </MemoryRouter>,
+        <HttpStatusProvider value={response}>
+            <EntriesProvider entries={entries}>
+                <MemoryRouter initialEntries={[path]}>
+                    <Routes>
+                        <Route path="/content/:id" element={<ContentDetail />} />
+                    </Routes>
+                </MemoryRouter>
+            </EntriesProvider>
+        </HttpStatusProvider>,
     );
+    return response;
+};
 
-beforeEach(() => {
-    db.current = createFakeClient(rows);
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-});
-afterEach(() => {
-    cleanup();
-    vi.restoreAllMocks();
-});
+afterEach(cleanup);
 
 describe('ContentDetail', () => {
-    it("renders an entry of this site (site id from VITE_SUPABASE_USER_ID)", async () => {
-        renderAt('/content/1');
-        expect(await screen.findByRole('heading', { name: 'Ines Beitrag' })).toBeTruthy();
-        expect(db.current.calls[0].filters).toContainEqual(['user_id', 'site-ines']);
+    it('renders an entry from the context', () => {
+        const response = renderAt('/content/2');
+        expect(screen.getByRole('heading', { level: 1, name: 'Blog neu' })).toBeTruthy();
+        expect(document.querySelector('article img').getAttribute('src')).toBe('/media/neu.jpg');
+        expect(screen.getByText('1.6.2024')).toBeTruthy();
+        expect(response.status).toBe(200);
     });
 
-    it("does not render another site's entry", async () => {
-        renderAt('/content/2');
-        expect(await screen.findByText('Beitrag nicht gefunden')).toBeTruthy();
-        expect(screen.queryByText('Jens Beitrag')).toBeNull();
-        expect(screen.queryByTestId('embed')).toBeNull();
-    });
-
-    it('renders the other site correctly when configured for it', async () => {
-        renderAt('/content/2', { siteId: 'site-jens' });
-        expect(await screen.findByRole('heading', { name: 'Jens Beitrag' })).toBeTruthy();
-    });
-
-    it('shows a not-found page for an unknown id instead of crashing', async () => {
-        renderAt('/content/does-not-exist');
-        expect(await screen.findByText('Beitrag nicht gefunden')).toBeTruthy();
+    it('shows the not-found page for an unknown id', () => {
+        const response = renderAt('/content/999');
+        expect(screen.getByText('Beitrag nicht gefunden')).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Zur Startseite' }).getAttribute('href')).toBe('/');
+        expect(response.status).toBe(404);
     });
 
-    it('fails closed when the site id is not configured', async () => {
-        renderAt('/content/1', { siteId: '' });
-        expect(await screen.findByText('Beitrag nicht gefunden')).toBeTruthy();
-        expect(db.current.calls).toHaveLength(0);
+    it("treats another site's entry as missing, since it is not in the context", () => {
+        renderAt(`/content/${jensEntry.id}`);
+        expect(screen.getByText('Beitrag nicht gefunden')).toBeTruthy();
+        expect(screen.queryByText('Jens Beitrag')).toBeNull();
     });
 
-    it('shows an error state when the query fails', async () => {
-        db.current = createFakeClient(rows, { error: { message: 'network' } });
-        renderAt('/content/1');
-        expect(await screen.findByText('Beitrag konnte nicht geladen werden')).toBeTruthy();
+    it('renders the YouTube iframe for a media appearance without thumbnail', () => {
+        renderAt('/content/5');
+        expect(document.querySelector('iframe').getAttribute('src')).toBe('https://www.youtube.com/embed/xyz');
     });
 });

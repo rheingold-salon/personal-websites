@@ -1,6 +1,4 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { Analytics } from '@vercel/analytics/react';
-import { SpeedInsights } from '@vercel/speed-insights/react';
 
 // Create a context for cookie consent
 export const CookieConsentContext = createContext({
@@ -26,13 +24,6 @@ export const CookieConsentProvider = ({ children }) => {
     return (
         <CookieConsentContext.Provider value={{ cookiesAccepted, acceptCookies }}>
             {children}
-            {/* Only render analytics when cookies are accepted */}
-            {cookiesAccepted && (
-                <>
-                    <SpeedInsights />
-                    <Analytics />
-                </>
-            )}
         </CookieConsentContext.Provider>
     );
 };

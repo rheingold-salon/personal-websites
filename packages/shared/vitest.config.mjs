@@ -16,11 +16,5 @@ export default defineConfig({
     test: {
         environment: 'jsdom',
         include: ['test/**/*.test.{js,jsx}'],
-        // Placeholders only; the Supabase client is mocked in every test.
-        env: {
-            VITE_SUPABASE_URL: 'https://placeholder.supabase.co',
-            VITE_SUPABASE_ANON_KEY: 'placeholder-anon-key',
-            VITE_SUPABASE_USER_ID: 'site-ines',
-        },
     },
 });

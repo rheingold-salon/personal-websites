@@ -12,12 +12,6 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      # Non-secret placeholders (see .env.example). Tests mock Supabase;
-      # the build only inlines these strings, it never contacts Supabase.
-      VITE_SUPABASE_URL: https://placeholder.supabase.co
-      VITE_SUPABASE_ANON_KEY: placeholder-anon-key
-      VITE_SUPABASE_USER_ID: 00000000-0000-0000-0000-000000000000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,3 +25,24 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+      - name: Render both sites from a copy without node_modules
+        run: |
+          for site in ines jens; do
+            case "$site" in
+              ines) origin=https://www.inesimdahl.de; id=1 ;;
+              jens) origin=https://www.lönneker.de; id=6 ;;
+            esac
+            build="$RUNNER_TEMP/$site-build"
+            out="$RUNNER_TEMP/$site-site"
+            mkdir -p "$build"
+            cp -r "apps/$site-portfolio/dist" "apps/$site-portfolio/dist-server" "$build/"
+            node packages/shared/scripts/render.mjs \
+              --client "$build/dist" \
+              --server "$build/dist-server/entry-server.js" \
+              --entries packages/shared/test/fixtures/entries.json \
+              --site "$site" --origin "$origin" --out "$out"
+            for file in index.html impressum/index.html "content/$id/index.html" 404.html sitemap.xml robots.txt; do
+              test -s "$out/$file"
+            done
+            grep -q 'id="root"><' "$out/index.html"
+          done

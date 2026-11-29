@@ -1,0 +1,8 @@
+[
+  {"id": 1, "site": "ines", "content_type": "blog", "title": "Älterer Blogbeitrag", "text": "Erster Absatz.\n\nZweiter Absatz.", "date": "2024-01-15", "image_path": "blog-1.jpg", "video_url": "", "external_link": ""},
+  {"id": 2, "site": "ines", "content_type": "blog", "title": "Neuerer Blogbeitrag", "text": "Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. Ein langer Text. ENDE-DES-TEXTES", "date": "2024-03-01", "image_path": "", "video_url": "", "external_link": ""},
+  {"id": 3, "site": "ines", "content_type": "publication", "title": "Titel mit </script><script>alert(1)</script>", "text": "Gefährlicher Titel.", "date": "2023-11-02", "image_path": "pub-3.jpg", "video_url": "", "external_link": ""},
+  {"id": 4, "site": "ines", "content_type": "media_appearance", "title": "Im Fernsehen", "text": "Ein Auftritt.", "date": "2024-02-10", "image_path": "", "video_url": "https://www.youtube.com/watch?v=abc123", "external_link": ""},
+  {"id": 5, "site": "ines", "content_type": "publication", "title": "Externer Artikel", "text": "Erschienen woanders.", "date": "2023-11-02", "image_path": "pub-5.jpg", "video_url": "", "external_link": "https://example.org/artikel"},
+  {"id": 6, "site": "jens", "content_type": "blog", "title": "Jens Beitrag", "text": "Von Jens.", "date": "2024-04-01", "image_path": "jens-6.jpg", "video_url": "", "external_link": ""}
+]

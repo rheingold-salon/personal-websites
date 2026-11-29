@@ -1,15 +1,12 @@
-import { useNavigate } from 'react-router-dom';
 import { DynamicNavigation } from '@monorepo/shared/components';
 
 function Impressum({ name, email, logoUrl }) {
-    const navigate = useNavigate();
-
     return (
         <div>
             <DynamicNavigation isHomePage={false} logoUrl={logoUrl} />
             <div className="px-4 py-4">
                 <button
-                    onClick={() => navigate("/")}
+                    onClick={() => window.location.assign("/")}
                     className="mb-4 px-4 py-2"
                 >
                     ← Zurück

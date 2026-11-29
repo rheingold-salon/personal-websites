@@ -1,8 +1,8 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import { FaMagnifyingGlass, FaMicrophone, FaUserGroup, FaTv, FaInstagram, FaLinkedin, FaFacebook } from "react-icons/fa6";
 
 import About from './pages/About';
-import { Books, Contact, Content, ContentDetail, LandingPage, Impressum, Offerings } from '@monorepo/shared/pages';
+import { Books, Contact, Content, ContentDetail, LandingPage, Impressum, NotFound, Offerings } from '@monorepo/shared/pages';
 import { CookieBanner } from '@monorepo/shared/components';
 
 import imageUrl from './assets/pink.webp';
@@ -140,7 +140,7 @@ function App() {
                 } />
                 <Route path="/content/:id" element={<ContentDetail logoUrl={logoImageSmall} />} />
                 <Route path="/impressum" element={<Impressum name="Ines Imdahl" email="imdahl@rheingold-salon.de" logoUrl={logoImageSmall} />} />
-                <Route path="*" element={<Navigate to="/" />} />
+                <Route path="*" element={<NotFound logoUrl={logoImageSmall} />} />
             </Routes>
             <CookieBanner />
         </>
