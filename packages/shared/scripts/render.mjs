@@ -13,6 +13,9 @@ const TITLE = /<title>[\s\S]*?<\/title>/;
 const DESCRIPTION = /<meta\s+name="description"\s+content="([^"]*)"\s*\/?>/;
 const CANONICAL = /\s*<link\s+rel="canonical"[^>]*>/;
 const ROOT = '<div id="root"></div>';
+const SOCIAL_IMAGE = 'og.jpg';
+const IMAGE_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/;
+const URL_FIELDS = ['video_url', 'external_link'];
 
 class UsageError extends Error {}
 
@@ -59,6 +62,14 @@ function isValidDate(value) {
     return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
+function isWebUrl(value) {
+    try {
+        return ['http:', 'https:'].includes(new URL(value).protocol);
+    } catch {
+        return false;
+    }
+}
+
 function validateEntry(entry, index) {
     const where = `entry ${index}`;
     if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) fail(`${where} is not an object`);
@@ -72,6 +83,12 @@ function validateEntry(entry, index) {
     }
     if (!entry.title.trim()) fail(`${where} (id ${entry.id}): title is empty`);
     if (!isValidDate(entry.date)) fail(`${where} (id ${entry.id}): date must be YYYY-MM-DD`);
+    if (entry.image_path && !IMAGE_NAME.test(entry.image_path)) {
+        fail(`${where} (id ${entry.id}): image_path must be a plain file name`);
+    }
+    for (const field of URL_FIELDS) {
+        if (entry[field] && !isWebUrl(entry[field])) fail(`${where} (id ${entry.id}): ${field} must be an http(s) URL`);
+    }
     return Object.fromEntries(FIELDS.map((field) => [field, entry[field]]));
 }
 
@@ -126,17 +143,49 @@ function parseTemplate(html) {
     };
 }
 
-function page(template, { title, description, canonical, html, entries }) {
+function page(template, { title, description, canonical, type, image, jsonLd, html, entries }) {
     const meta = [`<meta name="description" content="${description}" />`];
-    if (canonical) meta.push(`<link rel="canonical" href="${escapeHtml(canonical)}" />`);
+    if (canonical) {
+        meta.push(
+            `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
+            `<meta property="og:type" content="${type}" />`,
+            `<meta property="og:url" content="${escapeHtml(canonical)}" />`,
+            `<meta property="og:title" content="${title}" />`,
+            `<meta property="og:description" content="${description}" />`,
+            `<meta property="og:site_name" content="${escapeHtml(template.siteName)}" />`,
+            '<meta property="og:locale" content="de_DE" />',
+            `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}" />`,
+        );
+        if (image) meta.push(`<meta property="og:image" content="${escapeHtml(image)}" />`);
+    } else {
+        meta.push('<meta name="robots" content="noindex" />');
+    }
+    if (jsonLd) meta.push(`<script type="application/ld+json">${escapeJson(jsonLd)}</script>`);
     return template.html
         .replace(TITLE, () => `<title>${title}</title>`)
         .replace(DESCRIPTION, () => meta.join('\n  '))
         .replace(ROOT, () => `<div id="root">${html}</div>\n  <script id="entries" type="application/json">${escapeJson(entries)}</script>`);
 }
 
-function sitemap(origin, paths) {
-    const urls = paths.map((path) => `  <url><loc>${escapeHtml(origin + path)}</loc></url>`);
+function articleLd(entry, { canonical, image, author, origin }) {
+    return {
+        '@context': 'https://schema.org',
+        '@type': entry.content_type === 'blog' ? 'BlogPosting' : 'Article',
+        headline: entry.title.slice(0, 110),
+        datePublished: entry.date,
+        url: canonical,
+        mainEntityOfPage: canonical,
+        author: { '@type': 'Person', name: author, url: `${origin}/` },
+        ...(image ? { image: [image] } : {}),
+        ...(entry.text.trim() ? { description: summary(entry.text) } : {}),
+    };
+}
+
+function sitemap(origin, routes) {
+    const urls = routes.map((route) => {
+        const lastmod = route.lastmod ? `<lastmod>${route.lastmod}</lastmod>` : '';
+        return `  <url><loc>${escapeHtml(origin + route.path)}</loc>${lastmod}</url>`;
+    });
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
 
@@ -152,6 +201,8 @@ async function build(options) {
 
     const listEntries = entries.map((entry) => ({ ...entry, text: entry.text.slice(0, LIST_TEXT_LENGTH) }));
     const siteTitle = (title) => escapeHtml(`${title} | ${template.siteName}`);
+    const defaultImage = existsSync(join(options.client, SOCIAL_IMAGE)) ? `${options.origin}/${SOCIAL_IMAGE}` : null;
+    const entryImage = (entry) => (entry.image_path ? `${options.origin}/media/${entry.image_path}` : defaultImage);
     const routes = [
         {
             path: '/',
@@ -159,6 +210,8 @@ async function build(options) {
             entries: listEntries,
             title: template.title,
             description: template.description,
+            type: 'website',
+            image: defaultImage,
         },
         {
             path: '/impressum',
@@ -166,6 +219,8 @@ async function build(options) {
             entries: [],
             title: siteTitle('Impressum'),
             description: escapeHtml(`Impressum von ${template.siteName}`),
+            type: 'website',
+            image: defaultImage,
         },
         ...entries.map((entry) => ({
             path: `/content/${entry.id}`,
@@ -173,6 +228,15 @@ async function build(options) {
             entries: [entry],
             title: siteTitle(entry.title),
             description: entry.text.trim() ? escapeHtml(summary(entry.text)) : template.description,
+            type: 'article',
+            image: entryImage(entry),
+            lastmod: entry.date,
+            jsonLd: articleLd(entry, {
+                canonical: `${options.origin}/content/${entry.id}`,
+                image: entry.image_path ? entryImage(entry) : null,
+                author: template.siteName,
+                origin: options.origin,
+            }),
         })),
         {
             path: '/404',
@@ -195,8 +259,7 @@ async function build(options) {
             canonical: route.status ? null : `${options.origin}${route.path}`,
         }));
     }
-    const indexable = routes.filter((route) => !route.status).map((route) => route.path);
-    files.set('sitemap.xml', sitemap(options.origin, indexable));
+    files.set('sitemap.xml', sitemap(options.origin, routes.filter((route) => !route.status)));
     files.set('robots.txt', robots(options.origin));
     return files;
 }

@@ -47,6 +47,9 @@ const renderArgs = (entries, target) => [
     '--out', target,
 ];
 
+const jsonLd = (html) =>
+    [...html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].map((match) => JSON.parse(match[1]));
+
 const embeddedEntries = (html) =>
     JSON.parse(html.match(/<script id="entries" type="application\/json">([\s\S]*?)<\/script>/)[1]);
 
@@ -70,6 +73,8 @@ afterAll(() => {
     if (existsSync(join(tmp, 'dist'))) setModes(join(tmp, 'dist'), 0o755, 0o644);
     rmSync(tmp, { recursive: true, force: true });
 });
+
+const base = { id: 1, site: 'ines', content_type: 'blog', title: 'x', text: '', date: '2024-01-01', image_path: '', video_url: '', external_link: '' };
 
 describe('render.mjs', () => {
     it('writes every page of the site next to the client assets', () => {
@@ -140,7 +145,40 @@ describe('render.mjs', () => {
         expect(script).not.toContain('<');
         expect(embeddedEntries(page)[0].title).toBe('Titel mit </script><script>alert(1)</script>');
         expect(page).toContain('<title>Titel mit &lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; | Ines Imdahl</title>');
-        expect(page.match(/<script/g)).toHaveLength(2);
+        const ld = page.match(/<script type="application\/ld\+json">([^<]*)<\/script>/g);
+        expect(ld).toHaveLength(2);
+        expect(page.match(/<script/g)).toHaveLength(4);
+        expect(jsonLd(page).find((item) => item['@type'] === 'Article').headline).toBe('Titel mit </script><script>alert(1)</script>');
+    });
+
+    it('describes each page for search engines and link previews', () => {
+        const meta = (file, key) => read(file).match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`))?.[1];
+        expect(meta('index.html', 'og:type')).toBe('website');
+        expect(meta('index.html', 'og:url')).toBe(`${origin}/`);
+        expect(meta('index.html', 'og:image')).toBe(`${origin}/og.jpg`);
+        expect(meta('content/1/index.html', 'og:type')).toBe('article');
+        expect(meta('content/1/index.html', 'og:title')).toBe('Älterer Blogbeitrag | Ines Imdahl');
+        expect(meta('content/1/index.html', 'og:image')).toBe(`${origin}/media/blog-1.jpg`);
+        expect(meta('content/4/index.html', 'og:image')).toBe(`${origin}/og.jpg`);
+        expect(meta('content/1/index.html', 'twitter:card')).toBe('summary_large_image');
+        expect(meta('404.html', 'robots')).toBe('noindex');
+        expect(meta('index.html', 'robots')).toBeUndefined();
+    });
+
+    it('marks content pages up as articles by the site owner', () => {
+        const items = jsonLd(read('content/1/index.html'));
+        expect(items.map((item) => item['@type']).sort()).toEqual(['BlogPosting', 'Person']);
+        const article = items.find((item) => item['@type'] === 'BlogPosting');
+        expect(article).toMatchObject({
+            '@type': 'BlogPosting',
+            headline: 'Älterer Blogbeitrag',
+            datePublished: '2024-01-15',
+            url: `${origin}/content/1`,
+            author: { '@type': 'Person', name: 'Ines Imdahl' },
+            image: [`${origin}/media/blog-1.jpg`],
+        });
+        expect(jsonLd(read('content/3/index.html')).map((item) => item['@type'])).toContain('Article');
+        expect(jsonLd(read('index.html')).map((item) => item['@type'])).toEqual(['Person']);
     });
 
     it('lists the indexable pages in the sitemap with absolute URLs', () => {
@@ -150,6 +188,8 @@ describe('render.mjs', () => {
             `${origin}/impressum`,
             ...[1, 2, 3, 4, 5].map((id) => `${origin}/content/${id}`),
         ]);
+        expect(read('sitemap.xml')).toContain(`<loc>${origin}/content/1</loc><lastmod>2024-01-15</lastmod>`);
+        expect(read('sitemap.xml')).toContain(`<loc>${origin}/</loc></url>`);
         expect(read('robots.txt')).toBe(`User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
     });
 
@@ -157,6 +197,9 @@ describe('render.mjs', () => {
         ['not a JSON array', { not: 'an array' }],
         ['an invalid entry', [{ id: 1, site: 'ines', content_type: 'podcast', title: 'x', text: '', date: '2024-01-01', image_path: '', video_url: '', external_link: '' }]],
         ['a bad date', [{ id: 1, site: 'ines', content_type: 'blog', title: 'x', text: '', date: '2024-13-01', image_path: '', video_url: '', external_link: '' }]],
+        ['an image path with a directory', [{ ...base, image_path: '../secret.jpg' }]],
+        ['a script video URL', [{ ...base, video_url: 'javascript:alert(1)' }]],
+        ['a non-web external link', [{ ...base, external_link: 'data:text/html,x' }]],
         ['zero entries for the site', [{ id: 1, site: 'jens', content_type: 'blog', title: 'x', text: '', date: '2024-01-01', image_path: '', video_url: '', external_link: '' }]],
     ])('fails without output for %s', (name, data) => {
         const entries = join(tmp, `${name.replaceAll(' ', '-')}.json`);

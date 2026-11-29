@@ -3,7 +3,7 @@ import { FaMagnifyingGlass, FaMicrophone, FaUserGroup, FaTv, FaInstagram, FaLink
 
 import About from './pages/About';
 import { Books, Contact, Content, ContentDetail, LandingPage, Impressum, NotFound, Offerings } from '@monorepo/shared/pages';
-import { CookieBanner } from '@monorepo/shared/components';
+import { SkipLink } from '@monorepo/shared/components';
 
 import imageUrl from './assets/pink.webp';
 import imageUrlSmall from './assets/pink_800.webp';
@@ -107,6 +107,7 @@ function App() {
     ];
     return (
         <>
+            <SkipLink />
             <Routes>
                 <Route path="/" element={
                     <>
@@ -122,27 +123,28 @@ function App() {
                             fotoCredit="Karin Tiller"
                             socialLinks={socialLinks}
                         />
-                        <div className="mt-40"></div>
-                        <About />
-                        <div className="mt-40"></div>
-                        <Offerings offerings={offerings} name="Ines Imdahl" />
-                        <div className="mt-40"></div>
-                        <Content contentType="blog" />
-                        <div className="mt-40"></div>
-                        <Books books={books} />
-                        <div className="mt-40"></div>
-                        <Content contentType="media_appearance" />
-                        <div className="mt-40"></div>
-                        <Content contentType="publication" />
-                        <div className="mt-40"></div>
-                        <Contact email="imdahl@rheingold-salon.de" socialLinks={socialLinks} />
+                        <main id="main" tabIndex={-1}>
+                            <div className="mt-40"></div>
+                            <About />
+                            <div className="mt-40"></div>
+                            <Offerings offerings={offerings} name="Ines Imdahl" />
+                            <div className="mt-40"></div>
+                            <Content contentType="blog" />
+                            <div className="mt-40"></div>
+                            <Books books={books} name="Ines Imdahl" />
+                            <div className="mt-40"></div>
+                            <Content contentType="media_appearance" />
+                            <div className="mt-40"></div>
+                            <Content contentType="publication" />
+                            <div className="mt-40"></div>
+                            <Contact email="imdahl@rheingold-salon.de" socialLinks={socialLinks} />
+                        </main>
                     </>
                 } />
                 <Route path="/content/:id" element={<ContentDetail logoUrl={logoImageSmall} />} />
                 <Route path="/impressum" element={<Impressum name="Ines Imdahl" email="imdahl@rheingold-salon.de" logoUrl={logoImageSmall} />} />
                 <Route path="*" element={<NotFound logoUrl={logoImageSmall} />} />
             </Routes>
-            <CookieBanner />
         </>
     );
 }

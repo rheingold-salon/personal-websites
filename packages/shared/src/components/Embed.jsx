@@ -1,66 +1,105 @@
-import { FaPlay } from 'react-icons/fa'
-import { entryImageUrl } from '../utils/entries.js'
+import { useState } from 'react';
+import { FaPlay } from 'react-icons/fa';
+import { entryImage, videoEmbed } from '../utils/entries.js';
 
-export default function Embed({ content }) {
+const FRAME = 'relative pt-[56.25%] w-full rounded-t-lg overflow-hidden bg-gray-100';
 
-    function getEmbedUrl(url) {
-        if (url.includes('youtube.com') || url.includes('youtu.be')) {
-            const videoId = url.includes('youtu.be')
-                ? url.split('/').pop()
-                : url.split('v=')[1]?.split('&')[0];
-            return `https://www.youtube.com/embed/${videoId}`;
-        }
-        if (url.includes('vimeo.com')) {
-            const videoId = url.split('/').pop();
-            return `https://player.vimeo.com/video/${videoId}`;
-        }
-        return url; // Return original URL if no matching provider
+function Thumbnail({ image, sizes, fit }) {
+    return (
+        <img
+            src={image.src}
+            srcSet={image.srcSet}
+            sizes={sizes}
+            alt=""
+            className={`absolute inset-0 w-full h-full ${fit}`}
+            loading="lazy"
+            decoding="async"
+        />
+    );
+}
+
+function PlayBadge() {
+    return (
+        <span className="absolute inset-0 flex items-center justify-center bg-black/30" aria-hidden="true">
+            <FaPlay className="w-14 h-14 text-white opacity-90" />
+        </span>
+    );
+}
+
+export default function Embed({ content, interactive = true, sizes = '100vw' }) {
+    const [playing, setPlaying] = useState(false);
+    const image = entryImage(content);
+    const video = content.content_type === 'media_appearance' && content.video_url ? videoEmbed(content.video_url) : null;
+
+    if (!video) {
+        if (!image) return null;
+        return (
+            <div className={FRAME}>
+                <Thumbnail image={image} sizes={sizes} fit="object-contain" />
+            </div>
+        );
     }
 
-    const imageUrl = entryImageUrl(content);
-    const videoUrl = content.video_url;
-    const isVideo = content.content_type === 'media_appearance' && videoUrl;
+    if (playing && video.embed) {
+        return (
+            <div className={FRAME}>
+                <iframe
+                    src={video.embed}
+                    title={content.title}
+                    className="absolute inset-0 w-full h-full"
+                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                    allowFullScreen
+                />
+            </div>
+        );
+    }
 
-    if (!isVideo && !imageUrl) return null;
+    const poster = image
+        ? <Thumbnail image={image} sizes={sizes} fit="object-cover" />
+        : <span className="absolute inset-0 bg-gray-800" aria-hidden="true" />;
+
+    if (!interactive) {
+        return (
+            <div className={FRAME}>
+                {poster}
+                <PlayBadge />
+            </div>
+        );
+    }
 
     return (
-        <div className="relative pt-[56.25%] w-full rounded-t-lg overflow-hidden">
-            {!isVideo ? (
-                <img
-                    src={imageUrl}
-                    alt={`Inhalt mit Titel ${content.title} von Ines Imdahl`}
-                    className="absolute inset-0 w-full h-full object-contain bg-gray-100"
-                    loading="lazy"
-                />
-            ) : imageUrl ? (
-                <a
-                    href={videoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="absolute inset-0"
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    <img
-                        src={imageUrl}
-                        alt={`Video thumbnail for ${content.title}`}
-                        className="absolute inset-0 w-full h-full object-cover"
-                        loading="lazy"
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 rounded-lg">
-                        <FaPlay className="w-16 h-16 text-white opacity-80 hover:opacity-100 transition-opacity" />
-                    </div>
-                </a>
-            ) :
-                (
-                    <iframe
-                        src={getEmbedUrl(videoUrl)}
-                        title={content.title}
+        <div>
+            <div className={FRAME}>
+                {poster}
+                {video.embed ? (
+                    <button
+                        type="button"
+                        onClick={() => setPlaying(true)}
                         className="absolute inset-0 w-full h-full"
-                        allowFullScreen
-                        loading="lazy"
-                    ></iframe>
-                )
-            }
+                        aria-label={`Video „${content.title}“ von ${video.provider} laden und abspielen`}
+                    >
+                        <PlayBadge />
+                    </button>
+                ) : (
+                    <a
+                        href={video.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="absolute inset-0"
+                        aria-label={`„${content.title}“ bei ${video.provider} ansehen (öffnet in neuem Tab)`}
+                    >
+                        <PlayBadge />
+                    </a>
+                )}
+            </div>
+            <p className="mt-2 text-sm text-gray-600">
+                {video.embed
+                    ? <>Beim Abspielen lädt das Video von {video.provider}; dabei werden Daten an {video.provider} übertragen. </>
+                    : null}
+                <a href={video.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-gray-900">
+                    Bei {video.provider} öffnen<span className="sr-only"> (öffnet in neuem Tab)</span>
+                </a>
+            </p>
         </div>
     );
 }
